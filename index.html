@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ポモドーロ タイマー</title>
+  <meta name="description" content="シンプルなポモドーロタイマー。作業25分・短い休憩5分・長い休憩15分のサイクルで集中力を管理します。">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -228,7 +229,6 @@
   <svg width="280" height="280" viewBox="0 0 280 280">
     <circle class="ring-bg" cx="140" cy="140" r="125"/>
     <circle class="ring-progress" id="ring" cx="140" cy="140" r="125"
-      stroke-dasharray="785.4"
       stroke-dashoffset="0"/>
   </svg>
   <div class="timer-text">
@@ -262,6 +262,7 @@
   };
 
   const CIRCUMFERENCE = 2 * Math.PI * 125;
+  ring.style.strokeDasharray = CIRCUMFERENCE;
 
   let mode = 'work';
   let totalSeconds = 25 * 60;
