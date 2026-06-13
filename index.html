@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ポモドーロ タイマー</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Helvetica Neue', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 { font-size: 1.4rem; letter-spacing: 0.2em; color: #aaa; margin-bottom: 40px; }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 40px;
+    }
+
+    .mode-tab {
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: none;
+      background: #2a2a4a;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .mode-tab.active {
+      background: #e94560;
+      color: #fff;
+    }
+
+    .timer-ring {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin-bottom: 40px;
+    }
+
+    .timer-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: #2a2a4a; stroke-width: 10; }
+    .ring-progress { fill: none; stroke: #e94560; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+
+    .timer-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .timer-display {
+      font-size: 4rem;
+      font-weight: 200;
+      letter-spacing: 0.05em;
+      line-height: 1;
+    }
+
+    .timer-label {
+      font-size: 0.8rem;
+      color: #aaa;
+      letter-spacing: 0.15em;
+      margin-top: 8px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .btn {
+      padding: 14px 36px;
+      border-radius: 30px;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-primary {
+      background: #e94560;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover { background: #c73550; transform: scale(1.02); }
+
+    .btn-secondary {
+      background: #2a2a4a;
+      color: #aaa;
+    }
+
+    .btn-secondary:hover { background: #3a3a6a; color: #eee; }
+
+    .task-section {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .task-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #3a3a5a;
+      background: #2a2a4a;
+      color: #eee;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .task-input:focus { border-color: #e94560; }
+    .task-input::placeholder { color: #666; }
+
+    .btn-add {
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      background: #e94560;
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-add:hover { background: #c73550; }
+
+    .task-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #2a2a4a;
+      border-radius: 12px;
+      border-left: 3px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .task-item.active-task { border-left-color: #e94560; background: #2e2e54; }
+    .task-item.done { opacity: 0.4; }
+    .task-item.done .task-name { text-decoration: line-through; }
+
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #555;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .task-item.done .task-check { background: #e94560; border-color: #e94560; }
+
+    .task-name { flex: 1; font-size: 0.9rem; }
+
+    .task-pomodoros {
+      font-size: 0.75rem;
+      color: #e94560;
+      background: #3a2a3a;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .session-count {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 14px 24px;
+      background: #e94560;
+      color: #fff;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+
+    .notification.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<h1>POMODORO</h1>
+
+<div class="mode-tabs">
+  <button class="mode-tab active" data-mode="work" data-minutes="25">作業 25分</button>
+  <button class="mode-tab" data-mode="short" data-minutes="5">短い休憩 5分</button>
+  <button class="mode-tab" data-mode="long" data-minutes="15">長い休憩 15分</button>
+</div>
+
+<div class="timer-ring">
+  <svg width="280" height="280" viewBox="0 0 280 280">
+    <circle class="ring-bg" cx="140" cy="140" r="125"/>
+    <circle class="ring-progress" id="ring" cx="140" cy="140" r="125"
+      stroke-dasharray="785.4"
+      stroke-dashoffset="0"/>
+  </svg>
+  <div class="timer-text">
+    <div class="timer-display" id="display">25:00</div>
+    <div class="timer-label" id="modeLabel">作業中</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-secondary" id="resetBtn">リセット</button>
+  <button class="btn btn-primary" id="startBtn">スタート</button>
+</div>
+
+<div class="task-section">
+  <div class="task-input-row">
+    <input class="task-input" id="taskInput" type="text" placeholder="タスクを追加...">
+    <button class="btn-add" id="addTaskBtn">+</button>
+  </div>
+  <ul class="task-list" id="taskList"></ul>
+</div>
+
+<div class="session-count" id="sessionCount">今日: 0 ポモドーロ完了</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+  const MODES = {
+    work:  { label: '作業中',    minutes: 25 },
+    short: { label: '短い休憩中', minutes: 5  },
+    long:  { label: '長い休憩中', minutes: 15 },
+  };
+
+  const CIRCUMFERENCE = 2 * Math.PI * 125;
+
+  let mode = 'work';
+  let totalSeconds = 25 * 60;
+  let remaining = totalSeconds;
+  let running = false;
+  let interval = null;
+  let sessions = 0;
+  let tasks = [];
+  let activeTaskIndex = null;
+
+  const display = document.getElementById('display');
+  const modeLabel = document.getElementById('modeLabel');
+  const ring = document.getElementById('ring');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const taskInput = document.getElementById('taskInput');
+  const addTaskBtn = document.getElementById('addTaskBtn');
+  const taskList = document.getElementById('taskList');
+  const sessionCount = document.getElementById('sessionCount');
+  const notification = document.getElementById('notification');
+
+  function setMode(m, minutes) {
+    mode = m;
+    totalSeconds = (minutes || MODES[m].minutes) * 60;
+    remaining = totalSeconds;
+    running = false;
+    clearInterval(interval);
+    startBtn.textContent = 'スタート';
+    modeLabel.textContent = MODES[m].label;
+    updateDisplay();
+    updateRing();
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`[data-mode="${m}"]`)?.classList.add('active');
+  }
+
+  function updateDisplay() {
+    const m = Math.floor(remaining / 60).toString().padStart(2, '0');
+    const s = (remaining % 60).toString().padStart(2, '0');
+    display.textContent = `${m}:${s}`;
+    document.title = `${m}:${s} — Pomodoro`;
+  }
+
+  function updateRing() {
+    const ratio = remaining / totalSeconds;
+    ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
+  }
+
+  function tick() {
+    if (remaining <= 0) {
+      clearInterval(interval);
+      running = false;
+      startBtn.textContent = 'スタート';
+      if (mode === 'work') {
+        sessions++;
+        sessionCount.textContent = `今日: ${sessions} ポモドーロ完了`;
+        if (activeTaskIndex !== null) {
+          tasks[activeTaskIndex].pomodoros++;
+          renderTasks();
+        }
+        showNotification('作業セッション完了！休憩しましょう 🎉');
+      } else {
+        showNotification('休憩終了！次の作業を始めましょう ✨');
+      }
+      return;
+    }
+    remaining--;
+    updateDisplay();
+    updateRing();
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      startBtn.textContent = 'スタート';
+    } else {
+      interval = setInterval(tick, 1000);
+      running = true;
+      startBtn.textContent = '一時停止';
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    clearInterval(interval);
+    running = false;
+    startBtn.textContent = 'スタート';
+    remaining = totalSeconds;
+    updateDisplay();
+    updateRing();
+  });
+
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      setMode(tab.dataset.mode, parseInt(tab.dataset.minutes));
+    });
+  });
+
+  function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+    tasks.push({ name: text, done: false, pomodoros: 0 });
+    taskInput.value = '';
+    renderTasks();
+  }
+
+  addTaskBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+  function renderTasks() {
+    taskList.innerHTML = '';
+    tasks.forEach((task, i) => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (task.done ? ' done' : '') + (i === activeTaskIndex ? ' active-task' : '');
+
+      const check = document.createElement('div');
+      check.className = 'task-check';
+      if (task.done) check.innerHTML = '<svg width="10" height="8" viewBox="0 0 10 8"><polyline points="1,4 4,7 9,1" fill="none" stroke="white" stroke-width="2"/></svg>';
+      check.addEventListener('click', () => { tasks[i].done = !tasks[i].done; renderTasks(); });
+
+      const name = document.createElement('span');
+      name.className = 'task-name';
+      name.textContent = task.name;
+      name.style.cursor = 'pointer';
+      name.addEventListener('click', () => {
+        activeTaskIndex = (activeTaskIndex === i) ? null : i;
+        renderTasks();
+      });
+
+      const poms = document.createElement('span');
+      poms.className = 'task-pomodoros';
+      poms.textContent = '🍅 ' + task.pomodoros;
+
+      li.appendChild(check);
+      li.appendChild(name);
+      li.appendChild(poms);
+      taskList.appendChild(li);
+    });
+  }
+
+  function showNotification(msg) {
+    notification.textContent = msg;
+    notification.classList.add('show');
+    setTimeout(() => notification.classList.remove('show'), 3500);
+  }
+
+  updateDisplay();
+  updateRing();
+</script>
+</body>
+</html>
